@@ -15,6 +15,43 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
+  /* Mobile section menu */
+  var navToggle = document.querySelector(".nav-toggle");
+  var siteNav = document.getElementById("site-nav");
+
+  function setMenu(open) {
+    if (!navToggle || !siteNav) return;
+    navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    siteNav.classList.toggle("is-open", open);
+  }
+
+  if (navToggle && siteNav) {
+    navToggle.addEventListener("click", function () {
+      setMenu(navToggle.getAttribute("aria-expanded") !== "true");
+    });
+
+    siteNav.addEventListener("click", function (event) {
+      if (event.target.closest("a")) setMenu(false);
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && navToggle.getAttribute("aria-expanded") === "true") {
+        setMenu(false);
+        navToggle.focus();
+      }
+    });
+
+    document.addEventListener("click", function (event) {
+      if (
+        navToggle.getAttribute("aria-expanded") === "true" &&
+        !siteNav.contains(event.target) &&
+        !navToggle.contains(event.target)
+      ) {
+        setMenu(false);
+      }
+    });
+  }
+
   /* Gentle fades for section content */
   var sections = document.querySelectorAll(".section .wrap, .condolences .wrap");
   if (!reduceMotion && "IntersectionObserver" in window) {
@@ -393,5 +430,208 @@
     shown = photoGrid.children.length;
     updateStatus(currentYear, initialTotal);
     updateMoreButton(initialTotal);
+  }
+
+  /* ------------------------------------------------------------------------
+     Contributions: one form, opened at the section the visitor is reading.
+     Approved entries are read from assets/data/contributions.json.
+     ------------------------------------------------------------------------ */
+  var contributeDialog = document.getElementById("contribute-dialog");
+  var contributeFrame = document.getElementById("contribute-frame");
+  var contributeTitle = document.getElementById("contribute-title");
+  var contributeIntro = document.getElementById("contribute-intro");
+  var contributeClose = document.querySelector("[data-contribute-close]");
+  var contributionLastFocused = null;
+
+  var contributeCopy = {
+    obituary: {
+      title: "Add to Lori’s obituary",
+      intro: "Share a milestone, correct a spelling, or add a part of Lori’s story that the obituary does not yet include."
+    },
+    life: {
+      title: "Add a chapter to her story",
+      intro: "Share a milestone, a tradition, or a memory that belongs in Lori’s life story. The family will review it before adding it."
+    },
+    family: {
+      title: "Add a name or family story",
+      intro: "Send a name, relationship, spelling correction, or family story. The family will review every name before it is published."
+    },
+    loved: {
+      title: "Add something Lori loved",
+      intro: "A favorite food, place, song, tradition, or small ritual — tell the family what made Lori light up."
+    },
+    services: {
+      title: "Send a service note",
+      intro: "Ask a question, share a message for the family, or add a detail that should be confirmed before the service."
+    },
+    memory: {
+      title: "Suggest a memorial gift",
+      intro: "Suggest a charity, a shelter, or an act of kindness in Lori’s memory. The family will review it before adding it."
+    },
+    photos: {
+      title: "Share a photograph",
+      intro: "Send a photograph link and the story behind it. Please make sure you have permission to share photographs of living family members."
+    },
+    memories: {
+      title: "Share a memory of Lori",
+      intro: "A story, a laugh, a meal, a kindness — tell the family what Lori meant to you. Public memories are reviewed before they appear."
+    }
+  };
+
+  function openContribute(section) {
+    if (!contributeDialog) return;
+    setMenu(false);
+    var copy = contributeCopy[section] || contributeCopy.memories;
+    if (contributeTitle) contributeTitle.textContent = copy.title;
+    if (contributeIntro) contributeIntro.textContent = copy.intro;
+    if (contributeFrame && !contributeFrame.getAttribute("src")) {
+      contributeFrame.src = contributeFrame.getAttribute("data-src");
+    }
+    contributionLastFocused = document.activeElement;
+    if (typeof contributeDialog.showModal === "function") {
+      contributeDialog.showModal();
+    } else {
+      contributeDialog.setAttribute("open", "");
+    }
+    document.body.style.overflow = "hidden";
+    if (contributeClose) contributeClose.focus();
+  }
+
+  function closeContribute() {
+    if (!contributeDialog) return;
+    if (typeof contributeDialog.close === "function") {
+      contributeDialog.close();
+    } else {
+      contributeDialog.removeAttribute("open");
+    }
+    document.body.style.overflow = "";
+    if (contributionLastFocused && contributionLastFocused.focus) {
+      contributionLastFocused.focus();
+    }
+  }
+
+  Array.prototype.slice.call(document.querySelectorAll("[data-contribute]")).forEach(function (button) {
+    button.addEventListener("click", function (event) {
+      event.preventDefault();
+      openContribute(button.getAttribute("data-contribute"));
+    });
+  });
+
+  if (contributeClose) {
+    contributeClose.addEventListener("click", closeContribute);
+  }
+
+  if (contributeDialog) {
+    contributeDialog.addEventListener("click", function (event) {
+      if (event.target === contributeDialog) closeContribute();
+    });
+    contributeDialog.addEventListener("close", function () {
+      document.body.style.overflow = "";
+    });
+  }
+
+  var contributionLists = Array.prototype.slice.call(
+    document.querySelectorAll("[data-contribution-section]")
+  );
+
+  function escapeContributionHtml(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function safeContributionUrl(value) {
+    try {
+      var url = new URL(value, window.location.href);
+      return url.protocol === "http:" || url.protocol === "https:" ? url.href : "";
+    } catch (error) {
+      return "";
+    }
+  }
+
+  function contributionDate(value) {
+    if (!value) return "";
+    var date = new Date(value + "T12:00:00");
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+  }
+
+  function renderContributionList(container, entries, section) {
+    var visible = entries.filter(function (entry) {
+      return entry && entry.message && entry.visibility !== "family";
+    });
+    if (!visible.length) return;
+
+    var heading = document.createElement("p");
+    heading.className = "stories-heading";
+    heading.textContent = "Shared by family & friends";
+
+    var list = document.createElement("div");
+    list.className = section === "memories" ? "memory-list" : "story-grid";
+
+    visible.forEach(function (entry) {
+      var card = document.createElement("article");
+      card.className = section === "memories" ? "memory-card" : "story-card";
+
+      var message = document.createElement("p");
+      message.textContent = entry.message;
+      card.appendChild(message);
+
+      var footer = document.createElement("footer");
+      var author = entry.name || "A friend";
+      var details = [author];
+      if (entry.relationship) details.push(entry.relationship);
+      var date = contributionDate(entry.date);
+      if (date) details.push(date);
+      footer.textContent = details.join(" · ");
+      card.appendChild(footer);
+
+      var photo = safeContributionUrl(entry.photo || "");
+      if (photo) {
+        var photoLink = document.createElement("a");
+        photoLink.href = photo;
+        photoLink.target = "_blank";
+        photoLink.rel = "noopener";
+        photoLink.textContent = "View photograph";
+        photoLink.className = "charity-link";
+        card.appendChild(photoLink);
+      }
+
+      list.appendChild(card);
+    });
+
+    container.innerHTML = "";
+    container.appendChild(heading);
+    container.appendChild(list);
+    container.hidden = false;
+
+    if (section === "memories") {
+      var empty = document.querySelector('[data-contributions-empty="memories"]');
+      if (empty) empty.hidden = true;
+    }
+  }
+
+  if (contributionLists.length) {
+    fetch("assets/data/contributions.json", { cache: "no-store" })
+      .then(function (response) {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        var entries = Array.isArray(data) ? data : [];
+        contributionLists.forEach(function (container) {
+          var section = container.getAttribute("data-contribution-section");
+          var matching = entries.filter(function (entry) {
+            return entry && entry.section === section;
+          });
+          renderContributionList(container, matching, section);
+        });
+      })
+      .catch(function () {
+        /* The site works without published contributions. */
+      });
   }
 })();
