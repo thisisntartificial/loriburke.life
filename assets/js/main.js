@@ -470,7 +470,7 @@
     },
     photos: {
       title: "Share a photograph",
-      intro: "Send a photograph link and the story behind it. Please make sure you have permission to share photographs of living family members."
+      intro: "Send a photograph link and the story behind it, or email photographs to remember@loriburke.life. Please make sure you have permission to share photographs of living family members."
     },
     memories: {
       title: "Share a memory of Lori",
