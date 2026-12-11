@@ -643,6 +643,25 @@ img {
   font-size: 1.14rem;
 }
 
+.memory-letter {
+  max-width: 68ch;
+  margin-bottom: 34px;
+}
+
+.memory-letter p {
+  margin: 0 0 1.1em;
+  font-size: 1.14rem;
+  line-height: 1.7;
+}
+
+.memory-letter p:first-child {
+  font-size: 1.22rem;
+}
+
+.memory-letter p:last-child {
+  margin-bottom: 0;
+}
+
 .charity-grid {
   display: grid;
   gap: 16px;
