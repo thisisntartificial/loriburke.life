@@ -280,16 +280,15 @@
 
     function tileMarkup(photo, index) {
       var number = index + 1;
-      var alt = "Photograph " + number + " from " + photo.year;
+      var alt = "Lori Burke Rahm, photograph " + number + " from " + photo.year;
       return (
         '<li class="photo-item">' +
-        '<a class="photo-link" href="' + escapeHtml(photo.href) + '" target="_blank" rel="noopener" ' +
-        'aria-label="Open photograph ' + number + " from " + escapeHtml(photo.year) + ' in Google Photos (opens in a new tab)">' +
+        '<a class="photo-link" href="' + escapeHtml(photo.href) + '" target="_blank" rel="noopener">' +
         '<span class="photo-frame"><img src="' + escapeHtml(photo.thumb) + '" alt="' + escapeHtml(alt) + '" ' +
         'width="' + photo.w + '" height="' + photo.h + '" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>' +
         '<span class="photo-meta"><span class="photo-number" aria-hidden="true">' + twoDigits(number) + "</span>" +
         '<span class="photo-open" aria-hidden="true">Open <span class="photo-arrow">\u2197</span></span></span>' +
-        '<span class="sr-only"> (opens in a new tab)</span></a></li>'
+        '<span class="sr-only"> Open in Google Photos. (opens in a new tab)</span></a></li>'
       );
     }
 
